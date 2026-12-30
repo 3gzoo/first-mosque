@@ -50,14 +50,15 @@ class Tracker{
     for(const k of this.kf){const a=sz(k.H),e=(p,i,l)=>[p[i][0]-p[l][0],p[i][1]-p[l][1]];let d=0;for(const[i,l]of[[0,2],[1,3]]){const x=e(now,i,l),y=e(a,i,l);d+=Math.abs(Math.log(Math.hypot(...x)/Math.hypot(...y)))+.6*Math.abs(Math.atan2(x[0]*y[1]-x[1]*y[0],x[0]*y[0]+x[1]*y[1]))}k.d=d}
     const vis=[];for(const p of this.pts){const a=app(H,p.x,p.y);if(a[2]>0&&a[0]>8&&a[1]>8&&a[0]<this.w-8&&a[1]<this.h-8){p.u=a[0];p.v=a[1];vis.push(p)}}
     this.vis=vis.length;vis.sort((a,b)=>(a.k.d+a.miss*.15)-(b.k.d+b.miss*.15));const cell=new Map,out=[];for(const lim of[1,2,4]){for(const p of vis){if(out.length>=70)break;if(p.in==this.n)continue;const q=(p.u/30|0)+'_'+(p.v/30|0),n=cell.get(q)||0;if(n<lim){cell.set(q,n+1);p.in=this.n;out.push(p)}}}return out}
-  feed(P,n){this.n=n;this.P=P;if(!this.pose)return false;let p=this.pose;const last=p;
+  feed(P,n){this.n=n;this.P=P;const back=!this.pose;if(back){if(!this.kf.length)return false;this.rl=((this.rl||0)+1)%this.kf.length;this.pose=this.fromH(this.kf[this.rl].H);this.vel=null;this.bad=5} // looking for a place it has already seen
+    let p=this.pose;const last=p;
     if(this.vel){p={R:ortho(mul(this.vel.R,p.R)),t:[0,1,2].map(i=>this.vel.R[i*3]*p.t[0]+this.vel.R[i*3+1]*p.t[1]+this.vel.R[i*3+2]*p.t[2]+this.vel.t[i])}}
     const cand=this.choose(this.H(p));let m=[],tried=0,good=0,inl=[];
     for(let l=3;l>=0;l--){const H=this.H(p),HI=inv(H),RK=new Map;m=[];tried=0;for(const q of cand){let r=RK.get(q.k);if(!r)RK.set(q.k,r=mul(q.k.H,HI));if(l==0)tried++;const z=this.seek(P,l,q,H,HI,r);if(z){z.p=q;m.push(z)}else if(l==0)q.miss=Math.min(8,q.miss+1)}
       if(m.length>=(l?6:8)){const r=this.fit(m,p,l?6:10,l?6*(1<<l)/2:2.5);if(r)p=r}}
     const H=this.H(p);let sx=0,sy=0,qx=0,qy=0;for(const z of m){const a=app(H,z[0],z[1]),e=Math.hypot(a[0]-z[2],a[1]-z[3]);if(e<1.8){good++;inl.push(z);sx+=z[2];sy+=z[3];qx+=z[2]*z[2];qy+=z[3]*z[3];z.p.miss=Math.max(0,z.p.miss-1);z.p.hit++}else z.p.miss+=1.5}
     this.pts=this.pts.filter(q=>q.miss<7);const spread=good?Math.sqrt(Math.max(0,qx/good-(sx/good)**2))+Math.sqrt(Math.max(0,qy/good-(sy/good)**2)):0;
-    this.good=good;this.tried=tried;const ok=good>=8&&good>.28*tried&&spread>22;
+    this.good=good;this.tried=tried;const ok=good>=(back?16:8)&&good>(back?.5:.28)*tried&&spread>22;
     if(!ok){this.bad++;this.vel=null;if(this.bad>5){this.ok=false;this.pose=null}else this.pose=last;return false}
     if(this.bad==0){const r=mul(p.R,[last.R[0],last.R[3],last.R[6],last.R[1],last.R[4],last.R[7],last.R[2],last.R[5],last.R[8]]);this.vel={R:r,t:[0,1,2].map(i=>p.t[i]-r[i*3]*last.t[0]-r[i*3+1]*last.t[1]-r[i*3+2]*last.t[2])}}
     this.bad=0;this.pose=p;this.ok=true;
@@ -78,12 +79,16 @@ class Tracker{
     for(let cy=8;cy+N<h-8;cy+=N/2)for(let cx=8;cx+N<w-8;cx+=N/2){let best=60,bx,by;for(let y=cy;y<cy+N/2;y+=1)for(let x=cx;x<cx+N/2;x+=1){let xx=0,yy=0,xy=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const o=(y+j)*w+x+i,gx=d[o+1]-d[o-1],gy=d[o+w]-d[o-w];xx+=gx*gx;yy+=gy*gy;xy+=gx*gy}const t=(xx+yy)/2,s=t-Math.sqrt(t*t-xx*yy+xy*xy);if(s>best*25){best=s/25;bx=x;by=y}}
       if(bx==null)continue;const u=bx*2+.5,v=by*2+.5;if(occ.has((u/14|0)+'_'+(v/14|0)))continue;const X=app(HI,u,v);if(Math.hypot(X[0],X[1])>9||app(H,X[0],X[1])[2]<=0)continue;occ.add((u/14|0)+'_'+(v/14|0));this.pts.push({x:X[0],y:X[1],k,miss:0,hit:0});got++}
     if(got||!this.kf.length){this.kf.push(k);if(this.kf.length>14){const o=this.kf.splice(1,1)[0];this.pts=this.pts.filter(p=>p.k!=o)}}}
+  // no code: stand on any patterned floor or table. up = the direction of the sky in the camera, uv = where the finger touched
+  stand(P,up,u,v,dist=13){let d=[(u-this.cx)/this.f,(v-this.cy)/this.f,1];const L=Math.hypot(...d);d=d.map(q=>q/L);let n=up&&up.map(q=>-q/Math.hypot(...up));if(!n||n[0]*d[0]+n[1]*d[1]+n[2]*d[2]<.2){n=[0,.64,.77]}
+    let x=[1-n[0]*n[0],-n[0]*n[1],-n[0]*n[2]];const l=Math.hypot(...x);x=x.map(q=>q/l);const y=[n[1]*x[2]-n[2]*x[1],n[2]*x[0]-n[0]*x[2],n[0]*x[1]-n[1]*x[0]];
+    this.reset();this.gen=(this.gen||0)+1;this.pose={R:Float64Array.of(x[0],y[0],n[0],x[1],y[1],n[1],x[2],y[2],n[2]),t:d.map(q=>q*dist)};this.nq=9;this.add(P,this.H());this.ok=this.pts.length>=14;if(!this.ok)this.reset();return this.ok}
   // corners of the code (small-picture pixels) found in stored frame s={P,H(or null)}
   code(c,s){if(!this.pose||!s.H||s.gen!=this.gen){const H=homog(UNIT,c);if(!H)return false;let p=this.fromH(H),m=c.map((q,i)=>[...UNIT[i],...q,1]);p=this.fit(m,p,15,40)||p;
       if(this.kf.length&&(this.tries=(this.tries||0)+1)<4){this.pose=p;this.vel=null;this.bad=2;return'again'}
       this.reset();this.tries=0;this.gen=(this.gen||0)+1;this.pose=p;this.add(s.P,this.H(p));this.nq=1;return'new'}
     this.tries=0;const HI=inv(s.H),o=c.map(q=>app(HI,q[0],q[1])),e=Math.max(...o.map((q,i)=>Math.hypot(q[0]-UNIT[i][0],q[1]-UNIT[i][1])));this.err=e;
-    if(e>.5){this.off=(this.off||0)+1;if(this.off>2){this.off=0;this.pose=null;this.kf=[];return this.code(c,s)}return false}this.off=0;
+    if(e>.5){this.off=(this.off||0)+1;if(this.off>1){this.off=0;this.pose=null;this.kf=[];return this.code(c,s)}return false}this.off=0;
     this.nq++;const g=Math.max(e>.07?.35:.05,1/(this.nq+1));let C;if(this.nq<7)C=homog(o,o.map((q,i)=>[q[0]+g*(UNIT[i][0]-q[0]),q[1]+g*(UNIT[i][1]-q[1])]));
     else{const mx=(o[0][0]+o[1][0]+o[2][0]+o[3][0])/4,my=(o[0][1]+o[1][1]+o[2][1]+o[3][1])/4;let a=0,b=0,d=0;o.forEach((q,i)=>{const x=q[0]-mx,y=q[1]-my,[u,v]=UNIT[i];a+=x*u+y*v;b+=x*v-y*u;d+=x*x+y*y});a=1+g*(a/d-1);b=g*b/d;C=[a,-b,-g*mx,b,a,-g*my,0,0,1]}if(!C)return false;
     this.relabel(C);return'fix'}
