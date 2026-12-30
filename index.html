@@ -120,17 +120,18 @@ async function phoneAR(){
     try{r.render(scene,cam)}catch(e){note('R',e)}});
 }
 /* ---------- iPhone and phones without ARCore: 8th Wall in the page ---------- */
-let native=false;const step=n=>{$('code').textContent='AR '+(native?'N':'P')+n};
+let native=false,why='x?';const extra=[],step=n=>{step.n=n;$('code').textContent='AR '+(native?'N':'P')+n+' · '+why+(extra.length?' · '+extra.join(' '):'')};
 const limit=(p,ms)=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,ms,null))]);
 const engine=new Promise(r=>{if(window.XR8)r();else addEventListener('xrloaded',()=>r(),{once:true})});
 // the phone's own viewer: it stands on the table too, only without the code
-function rescue(){try{window.XR8&&XR8.stop()}catch(e){}$('s').hidden=false;$('f').hidden=true;say('');$('s').querySelector('h1').textContent='كاميرا الصفحة لم تبدأ';$('st').textContent='سيقف المسجد على طاولتك بطريقة هاتفك.';const g=$('go');g.disabled=false;g.textContent='ضعه على الطاولة';g.onclick=()=>{const u=new URL('mosque.glb',location.href).href;location.href=/Android/i.test(ua)?'intent://arvr.google.com/scene-viewer/1.2?file='+encodeURIComponent(u)+'&mode=ar_only&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(new URL('view.html',location.href).href)+';end;':'view.html'};
-  if(!$('re')){const l=document.createElement('a');l.id='re';l.href=location.pathname+'?r='+Date.now();l.textContent='أو حاول مرة أخرى';l.style.color='#D9C39A';$('s').append(l)}}
+function rescue(){try{window.XR8&&XR8.stop()}catch(e){}$('s').hidden=false;$('f').hidden=true;say('');$('s').querySelector('h1').textContent='كاميرا الصفحة لم تبدأ';$('st').textContent='كاميرا المتصفح مشغولة. يمكنك أن تضع المسجد على طاولتك بعارض هاتفك.';const g=$('go');g.disabled=false;g.textContent='ضعه على الطاولة';g.onclick=()=>{const u=new URL('mosque.glb',location.href).href;location.href=/Android/i.test(ua)?'intent://arvr.google.com/scene-viewer/1.2?file='+encodeURIComponent(u)+'&mode=ar_preferred&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(new URL('view.html',location.href).href)+';end;':'view.html'};
+  if(!$('re')){const l=document.createElement('a');l.id='re';l.href=location.pathname+'?r='+Date.now();l.textContent='أو حاول مرة أخرى';l.style.color='#D9C39A';const v=document.createElement('a');v.href='view.html';v.textContent='شاهده دون كاميرا';v.style.color='#D9C39A';$('s').append(l,v)}}
 async function pageAR(){
   const D=window.DeviceMotionEvent;let ask=null;if(D&&typeof D.requestPermission=='function')ask=D.requestPermission().catch(()=>{});
   $('go').disabled=true;$('go').textContent='تُفتح الكاميرا…';step(2);let started=false;await limit(ask,20000);step(3);
   let had=false;try{had=(await navigator.permissions.query({name:'camera'})).state=='granted'}catch(e){}
-  try{const t=await limit(navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),had?9000:60000);if(!t){step('4 busy');return rescue()}t.getTracks().forEach(x=>x.stop());step(4)}catch(e){step('4 '+e.name);if(e.name=='NotAllowedError')return stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.');return rescue()}
+  try{const q0=performance.now(),ask2=navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});extra.push(had?'g':'p');let gone=false;ask2.then(s=>{if(gone){s.getTracks().forEach(x=>x.stop());extra.push('late'+Math.round((performance.now()-q0)/1000));step(step.n);const l=$('re');if(l)l.textContent='الكاميرا جاهزة الآن، حاول مرة أخرى'}},e=>{if(gone){extra.push(e.name);step(step.n)}});
+    const t=await limit(ask2,had?9000:60000);if(!t){gone=true;try{extra.push('c'+(await limit(navigator.mediaDevices.enumerateDevices(),1500)||[]).filter(d=>d.kind=='videoinput').length)}catch(e){}step('4 busy');return rescue()}t.getTracks().forEach(x=>x.stop());step(4)}catch(e){step('4 '+e.name);if(e.name=='NotAllowedError')return stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.');return rescue()}
   const dog=setTimeout(()=>{if(!started)rescue()},14000); // the child is never left on a waiting page
   const fit=()=>{const r=Math.min(devicePixelRatio||1,2);c.width=innerWidth*r;c.height=innerHeight*r};fit();addEventListener('resize',fit);$('cr').hidden=false;
   await engine;step(5);
@@ -148,6 +149,7 @@ async function pageAR(){
     onCameraStatusChange(e){step('6 '+e.status);if(e.status==='failed')stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.')},onException(e){console.error(e);if(!live())stop('لم تفتح الكاميرا','جرّب مرة أخرى.')}}]);
   XR8.run({canvas:c,allowedDevices:XR8.XrConfig.device().ANY});
   addEventListener('pagehide',()=>{try{XR8.stop()}catch(e){}});
+  let left=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){left=true;try{XR8.stop()}catch(e){}}else if(left)location.reload()});
 }
 function stop(a,b){$('s').hidden=false;$('f').hidden=true;say('');$('s').querySelector('h1').textContent=a;$('st').textContent=b;$('go').disabled=false;$('go').textContent='حاول مرة أخرى';$('go').onclick=()=>location.reload();if(!$('alt')){const l=document.createElement('a');l.id='alt';l.href='view.html';l.textContent='شاهده دون كاميرا';l.style.color='#D9C39A';$('s').append(l)}}
 /* ---------- a drawn table and book, to see the whole thing without a phone ---------- */
@@ -162,9 +164,9 @@ function demoAR(){const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveD
 const P=new Map;let gap=0;const ui=$('ui');ui.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,#ls'))return;P.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
 ui.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p||state!='live')return;if(P.size==1)turn+=(e.clientX-p[0])*.009;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size==2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)big=Math.min(10,Math.max(.4,big*g/gap));gap=g}});
 for(const n of['pointerup','pointercancel'])ui.addEventListener(n,e=>{P.delete(e.pointerId);gap=0});
-const chk=!location.hash.includes('page')&&navigator.xr&&navigator.xr.isSessionSupported?navigator.xr.isSessionSupported('immersive-ar').then(v=>native=v,()=>{}):Promise.resolve();
+const chk=!location.hash.includes('page')&&navigator.xr&&navigator.xr.isSessionSupported?navigator.xr.isSessionSupported('immersive-ar').then(v=>{native=v;why=v?'x1':'x0'},e=>{why='x!'+e.name}):Promise.resolve().then(()=>{why=location.hash.includes('page')?location.hash.slice(1):'x-'});
 if(demo)demoAR();else if(!mobile)location.replace('view.html');else{$('go').onclick=()=>{ // asked inside the touch itself: the phone gives AR only to a touch
-  if(native)phoneAR().catch(e=>{console.error(e);if(e.name=='NotAllowedError')stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.');else{step('1 '+e.name);location.hash='page';location.reload()}});
+  if(native)phoneAR().catch(e=>{console.error(e);if(e.name=='NotAllowedError')stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.');else{step('1 '+e.name);location.hash='page-'+e.name;location.reload()}});
   else pageAR().catch(()=>location.href='view.html')};step(0);chk.then(()=>{step(0);const open=()=>{$('go').disabled=false;$('go').textContent='أظهِر المسجد';step(1)};if(native)open();else{engine.then(open);setTimeout(()=>{if(!window.XR8){$('st').textContent='الإنترنت بطيء، والمسجد في الطريق.'}},9000);setTimeout(()=>{if(!window.XR8)rescue()},60000)}})}
 window.__ar=()=>({state,native,at:at.toArray(),yaw,side,base,model:!!model});
 }</script></body></html>
