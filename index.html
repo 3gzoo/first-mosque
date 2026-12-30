@@ -22,7 +22,7 @@ small{position:absolute;bottom:calc(2px + env(safe-area-inset-bottom));left:8px;
 </head><body>
 <canvas id="c"></canvas>
 <div id="ui">
- <div id="s"><img src="poster.jpg" alt=""><h1>المسجد الأول يخرج من كتابك</h1><p id="st">ضع كتابك على الطاولة، والرمز إلى أعلى.</p><button id="go">أظهِر المسجد</button></div>
+ <div id="s"><img src="poster.jpg" alt=""><h1>المسجد الأول يخرج من كتابك</h1><p id="st">وجّه الهاتف إلى الرمز، على الطاولة أو على الشاشة.</p><button id="go">أظهِر المسجد</button></div>
  <div id="f" hidden></div><div id="m" hidden role="status"></div><button id="again" hidden>أعد من الرمز</button>
  <small id="cr" hidden><a href="https://github.com/8thwall/engine/blob/main/LICENSE">AR engine: 8th Wall © 2026 Niantic Spatial, Inc. Licensed under the XR Engine License, no warranties</a></small>
 </div>
@@ -30,6 +30,7 @@ small{position:absolute;bottom:calc(2px + env(safe-area-inset-bottom));left:8px;
 const $=i=>document.getElementById(i),c=$('c'),T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),demo=location.hash.includes('demo')||window.AR_DEMO;
 const ua=navigator.userAgent,mobile=/Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 const say=(x,ms)=>{$('m').textContent=x||'';$('m').hidden=!x;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('m').hidden=true,ms)};
+const note=(k,e)=>{if(note[k])return;note[k]=1;console.error(k,e);const d=document.createElement('div');d.textContent='رمز الدعم: '+k+' '+String(e&&(e.name||e)).slice(0,40);d.style.cssText='position:absolute;top:calc(126px + env(safe-area-inset-top));right:14px;font-size:12px;background:#141F33cc;padding:2px 10px;border-radius:10px';$('ui').append(d)};
 const load=u=>new Promise((r,j)=>{const e=document.createElement('script');e.src=u;e.crossOrigin='anonymous';if(u.includes('8thwall'))e.dataset.preloadChunks='slam';e.onload=r;e.onerror=j;document.head.append(e)});
 /* ---------- the mosque, and how it comes out of the printed code ---------- */
 const MW=.459,holder=new T.Group,body=new T.Group,glow=new T.Group;holder.add(body,glow);holder.visible=false;
@@ -64,10 +65,25 @@ function animate(camera){if(!live())return;const t=(performance.now()-t0)/1000,k
 let seen=[],lastScan=0,first=0;const cvs=document.createElement('canvas'),gray=(p,rb,x0,y0,w,h)=>{const o=new Uint8ClampedArray(w*h*4);for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=4)o[k]=o[k+1]=o[k+2]=p[(y+y0)*rb+x+x0],o[k+3]=255;return o};
 const crop=a=>{const k=.86,v=Math.min(1,k/a);return[.5-k/2,Math.max(0,.45-v/2),k,v]}; // the middle of the picture only, at full sharpness (a = height/width)
 function find(rgba,w,h,R){const q=jsQR(rgba,w,h,{inversionAttempts:'dontInvert'});if(!q||!/first-mosque/.test(q.data))return null;const l=q.location;return[l.topLeftCorner,l.topRightCorner,l.bottomRightCorner,l.bottomLeftCorner].map(p=>[(R[0]+p.x/w*R[2])*2-1,1-(R[1]+p.y/h*R[3])*2])}
-function onTable(ndc,pInv,world,Y){const o=V().setFromMatrixPosition(world),P=[];for(const[x,y]of ndc){const d=V(x,y,.5).applyMatrix4(pInv).applyMatrix4(world).sub(o).normalize();if(d.y>-.08)return null;P.push(o.clone().addScaledVector(d,(Y-o.y)/d.y))}
-  const m=P.reduce((a,p)=>a.add(p),V()).multiplyScalar(.25),L=[0,1,2,3].map(i=>P[i].distanceTo(P[(i+1)%4])),s=L.reduce((a,b)=>a+b)/4;if(Math.max(...L)>1.6*Math.min(...L))return null;
-  const dn=P[3].clone().add(P[2]).sub(P[0]).sub(P[1]);return{m,s,y:Math.atan2(dn.x,dn.z)}}
-function steady(h){if(!h){return null}seen.push(h);if(seen.length>4)seen.shift();if(seen.length<3)return null;const a=seen.slice(-3),m=a.reduce((v,x)=>v.add(x.m),V()).multiplyScalar(1/3),s=(a[0].s+a[1].s+a[2].s)/3;if(a.some(x=>x.m.distanceTo(m)>s*.22||Math.abs(x.s-s)>s*.2))return null;return{m,s,y:a[2].y}}
+/* The square itself tells how it lies: P0-P1+P2-P3=0 on four rays gives its shape and tilt, up to one scale.
+   The scale comes from what the phone measured (hit), or from the usual printed size. So it works on a table, on a screen, on a mug, and before any surface is known. */
+const SIDE=.04;
+function square(ndc,pInv,world){const o=V().setFromMatrixPosition(world),d=ndc.map(([x,y])=>V(x,y,.5).applyMatrix4(pInv).applyMatrix4(world).sub(o).normalize());
+  const M=new T.Matrix3().set(d[1].x,-d[2].x,d[3].x,d[1].y,-d[2].y,d[3].y,d[1].z,-d[2].z,d[3].z);if(Math.abs(M.determinant())<1e-9)return null;
+  const k=d[0].clone().applyMatrix3(M.invert());if(k.x<=0||k.y<=0||k.z<=0)return null;
+  const P=[d[0].clone(),d[1].clone().multiplyScalar(k.x),d[2].clone().multiplyScalar(k.y),d[3].clone().multiplyScalar(k.z)],s=[0,1,2,3].reduce((a,i)=>a+P[i].distanceTo(P[(i+1)%4]),0)/4,
+    m=P.reduce((a,p)=>a.add(p),V()).multiplyScalar(.25),down=P[3].clone().add(P[2]).sub(P[0]).sub(P[1]).normalize(),right=P[1].clone().sub(P[0]).normalize(),n=down.clone().negate().cross(right).negate().normalize();if(n.dot(m)>0)n.negate();
+  return{o,P,s,m,down,n}}
+// hit: {point, up} from the phone, or null. table: the known height of the table, or null.
+function locate(ndc,pInv,world,hit,side=SIDE){const q=square(ndc,pInv,world);if(!q)return null;const flat=q.n.y>(hit&&hit.up?.35:.62);
+  let k=side/q.s;if(hit){const D=hit.point.distanceTo(q.o),c=q.m.length();if(D>.08)k=D/c}
+  let m=q.o.clone().addScaledVector(q.m,k),S=q.s*k;
+  if(flat){if(hit&&hit.up){const d=q.m.clone().normalize();if(d.y<-.1){const t=(hit.point.y-q.o.y)/d.y;if(t>.05&&t<4){m=q.o.clone().addScaledVector(d,t);S=q.s*t/q.m.length()}}}return{m,s:S,y:Math.atan2(q.down.x,q.down.z),flat}}
+  // standing code (a screen, a mug, a shirt): the mosque comes out towards the child, level with the ground
+  const f=V(q.n.x,0,q.n.z).normalize();return{m,s:S,y:Math.atan2(f.x,f.z),flat,f}}
+function steady(h){if(!h)return null;seen.push(h);if(seen.length==1)steady.t=performance.now();if(seen.length>4)seen.shift();if(seen.length<3)return null;const a=seen.slice(-3),m=a.reduce((v,x)=>v.add(x.m),V()).multiplyScalar(1/3),s=(a[0].s+a[1].s+a[2].s)/3;
+  if(a.some(x=>x.m.distanceTo(m)>s*.35||x.flat!=a[2].flat)&&performance.now()-steady.t<1600)return null;return{...a[2],m,s}}
+const place=(h,w)=>{const m=h.m.clone();if(!h.flat)m.addScaledVector(h.f,w*.52).add(V(0,-h.s*.75,0));return m};
 const seek=()=>{state='seek';seen=[];first=performance.now();holder.visible=false;Lesson.hide();$('again').hidden=true;$('s').hidden=true;$('f').hidden=false;say('ضع الرمز المطبوع داخل الإطار')};
 $('again').onclick=()=>{seek();again()};let again=()=>{};
 const setup=r=>{r.localClippingEnabled=true;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.outputEncoding=T.sRGBEncoding};
@@ -76,7 +92,7 @@ async function phoneAR(){
   const session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','anchors','camera-access'],domOverlay:{root:$('ui')}});
   const r=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true});setup(r);r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight,false);r.xr.enabled=true;r.xr.setReferenceSpaceType('local');
   const gl=r.getContext(),scene=new T.Scene,cam=new T.PerspectiveCamera;scene.add(holder);await gl.makeXRCompatible();await r.xr.setSession(session);
-  const ref=r.xr.getReferenceSpace(),vs=await session.requestReferenceSpace('viewer'),hits=await session.requestHitTestSource({space:vs});let bind=null;try{bind=new XRWebGLBinding(session,gl)}catch(e){}
+  const ref=r.xr.getReferenceSpace(),vs=await session.requestReferenceSpace('viewer'),hits=await session.requestHitTestSource({space:vs,entityTypes:['plane','point']}).catch(()=>session.requestHitTestSource({space:vs}));let bind=null;try{bind=new XRWebGLBinding(session,gl)}catch(e){}
   let anchor=null,wait=false;again=()=>{if(anchor){try{anchor.delete()}catch(e){}}anchor=null;wait=false};seek();session.addEventListener('end',()=>location.reload());
   // a small copy of the camera picture, for reading the code
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;uniform vec4 R;varying vec2 v;void main(){v=vec2(R.x,1.-R.y-R.w)+(a*.5+.5)*R.zw;gl_Position=vec4(a,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}'));gl.linkProgram(pr);
@@ -88,15 +104,19 @@ async function phoneAR(){
     gl.useProgram(pr);gl.bindTexture(gl.TEXTURE_2D,src);gl.uniform1i(gl.getUniformLocation(pr,'t'),0);gl.uniform4f(gl.getUniformLocation(pr,'R'),...R);gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STREAM_DRAW);const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
     for(let y=0;y<h;y++)fl.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);
     (r.resetState?r.resetState():r.state.reset());gl.bindFramebuffer(gl.FRAMEBUFFER,session.renderState.baseLayer.framebuffer);return fl};
-  const fix=async(frame,h,width)=>{wait=true;const e=new T.Quaternion().setFromAxisAngle(V(0,1,0),h.y);try{anchor=frame.createAnchor?await frame.createAnchor(new XRRigidTransform({x:h.m.x,y:h.m.y,z:h.m.z},{x:e.x,y:e.y,z:e.z,w:e.w}),ref):null}catch(x){anchor=null}emerge(h.m,h.y,h.s,width)};
-  r.setAnimationLoop((now,frame)=>{if(!frame)return;const pose=frame.getViewerPose(ref);
-    if(pose&&state=='seek'&&!wait){const hit=frame.getHitTestResults(hits)[0],p=hit&&hit.getPose(ref);
-      if(p){const up=V(0,1,0).applyQuaternion(new T.Quaternion().copy(p.transform.orientation)).y>.8,view=pose.views[0],world=new T.Matrix4().fromArray(view.transform.matrix),e=V().setFromMatrixPosition(world),H=V().copy(p.transform.position);
-        if(up&&now-lastScan>170){lastScan=now;const img=grab(view);const n=img&&find(img,fw,fh,grab.R),h=n&&steady(onTable(n,new T.Matrix4().fromArray(view.projectionMatrix).invert(),world,H.y));if(n)say('وجدته! ثبّت يدك لحظة');
-          if(h)fix(frame,h,Math.min(.42,Math.max(.22,h.s*5)));else if(performance.now()-first>(img?9000:2500))fix(frame,{m:H,s:.045,y:Math.atan2(e.x-H.x,e.z-H.z)},.32)}}
-      else if(performance.now()-first>3000)say('حرّك هاتفك ببطء فوق الطاولة')}
-    if(anchor&&live()){const a=frame.getPose(anchor.anchorSpace,ref);if(a){const q=V().copy(a.transform.position);at.distanceTo(q)>.25?at.copy(q):at.lerp(q,.2)}}
-    if(pose)animate(r.xr.getCamera(cam));r.render(scene,cam)});
+  const fix=async(frame,h,width)=>{wait=true;const m=place(h,width);let a=null;emerge(m,h.y,h.s,width);const e=new T.Quaternion().setFromAxisAngle(V(0,1,0),h.y);try{a=frame.createAnchor?await frame.createAnchor(new XRRigidTransform({x:m.x,y:m.y,z:m.z},{x:e.x,y:e.y,z:e.z,w:e.w}),ref):null}catch(x){}anchor=a};
+  let bad=0,found=0;const look=(now,frame,pose)=>{const el=performance.now()-first,view=pose.views[0],world=new T.Matrix4().fromArray(view.transform.matrix),pInv=new T.Matrix4().fromArray(view.projectionMatrix).invert();
+    let hit=null;try{const R=frame.getHitTestResults(hits)[0],p=R&&R.getPose(ref);if(p)hit={point:V().copy(p.transform.position),up:V(0,1,0).applyQuaternion(new T.Quaternion().copy(p.transform.orientation)).y>.8}}catch(e){}
+    if(now-lastScan>190){lastScan=now;let img=null;if(bad<4)try{img=grab(view)}catch(e){bad++;note('C',e)}const n=img&&find(img,fw,fh,grab.R);
+      if(n){found++;say('وجدته!');const h=steady(locate(n,pInv,world,hit));if(h&&!hit&&(look.t=look.t||now)&&now-look.t<1800)say('وجدته! حرّك هاتفك ببطء');else if(h)return fix(frame,h,Math.min(.42,Math.max(.2,h.s*5)))}
+      else if(el>4000&&el<4400)say('قرّب الهاتف من الرمز، وثبّته لحظة')}
+    // never leave the child waiting: no code read, so it stands where the phone looks
+    if(el>(grab.R?8000:2500)&&!found||el>13000){const o=V().setFromMatrixPosition(world),d=V(0,0,-1).transformDirection(world);let m=hit&&hit.point.distanceTo(o)<2.5?hit.point:o.clone().addScaledVector(d,.55);const b=o.clone().sub(m);return fix(frame,{m,s:.045,y:Math.atan2(b.x,b.z),flat:true},.3)}};
+  r.setAnimationLoop((now,frame)=>{if(!frame)return;let pose=null; // an error in one step may never stop the picture
+    try{pose=frame.getViewerPose(ref);if(pose&&state=='seek'&&!wait)look(now,frame,pose)}catch(e){note('L',e)}
+    try{if(anchor&&live()){const a=frame.getPose(anchor.anchorSpace,ref);if(a){const q=V().copy(a.transform.position);at.distanceTo(q)>.25?at.copy(q):at.lerp(q,.2)}}}catch(e){}
+    try{if(pose)animate(r.xr.getCamera(cam))}catch(e){note('A',e)}
+    try{r.render(scene,cam)}catch(e){note('R',e)}});
 }
 /* ---------- iPhone and phones without ARCore: 8th Wall in the page ---------- */
 async function pageAR(){
@@ -109,9 +129,10 @@ async function pageAR(){
     onStart(){const x=XR8.Threejs.xrScene();cam=x.camera;setup(x.renderer);x.scene.add(holder);cam.position.set(0,1,0);XR8.XrController.updateCameraProjectionMatrix({origin:cam.position,facing:cam.quaternion});seek();say('حرّك هاتفك ببطء حول الرمز')},
     onProcessCpu({processGpuResult:g}){if(state=='seek'&&g&&g.camerapixelarray&&g.camerapixelarray.pixels&&performance.now()-lastScan>170){lastScan=performance.now();const a=g.camerapixelarray;cw=a.cols;ch=a.rows;const R=crop(ch/cw),x0=Math.floor(R[0]*cw),y0=Math.floor(R[1]*ch),w=Math.min(cw-x0,Math.floor(R[2]*cw)),h=Math.min(ch-y0,Math.floor(R[3]*ch));img=find(gray(a.pixels,a.rowBytes,x0,y0,w,h),w,h,[x0/cw,y0/ch,w/cw,h/ch])||false}},
     onUpdate({processCpuResult:q}){const R=q&&q.reality;if(!R)return;normal=R.trackingStatus==='NORMAL'?normal+1:0;
-      if(state=='seek'&&img!==null){const n=img;img=null;const el=performance.now()-first,ok=normal>20||el>8000;cam.updateMatrixWorld();
-        if(n){const s=Math.max(c.width/cw,c.height/ch),kx=cw*s/c.width,ky=ch*s/c.height,h=steady(onTable(n.map(([x,y])=>[x*kx,y*ky]),cam.projectionMatrix.clone().invert(),cam.matrixWorld,0));say(ok?'وجدته! ثبّت يدك لحظة':'وجدته! حرّك هاتفك ببطء يميناً ويساراً');if(h&&ok)emerge(h.m,h.y,h.s,Math.max(h.s*5,.3*cam.position.distanceTo(h.m)))}
-        else if(el>12000){const d=V(0,0,-1).applyQuaternion(cam.quaternion);if(d.y<-.15){const m=cam.position.clone().addScaledVector(d,-cam.position.y/d.y),L=cam.position.distanceTo(m);emerge(m,Math.atan2(cam.position.x-m.x,cam.position.z-m.z),L*.07,L*.36)}}}
+      if(state=='seek'&&img!==null){const n=img;img=null;const el=performance.now()-first,ok=normal>12||el>6000;cam.updateMatrixWorld();
+        if(n){const s=Math.max(c.width/cw,c.height/ch),kx=cw*s/c.width,ky=ch*s/c.height,ndc=n.map(([x,y])=>[x*kx,y*ky]),pI=cam.projectionMatrix.clone().invert(),q=square(ndc,pI,cam.matrixWorld);let hit=null;if(q){const flat=q.n.y>.5,d=q.m.clone().normalize();if(flat&&d.y<-.1)hit={point:cam.position.clone().addScaledVector(d,-cam.position.y/d.y),up:true};else{const cx=ndc.reduce((a,p)=>a+p[0],0)/4,cy=ndc.reduce((a,p)=>a+p[1],0)/4;let H=[];try{H=XR8.XrController.hitTest((cx+1)/2,(1-cy)/2,['FEATURE_POINT'])||[]}catch(e){}H=H.filter(z=>z.distance>.1&&z.distance<6);hit={point:H[0]?V().copy(H[0].position):cam.position.clone().addScaledVector(d,1),up:false}}}
+          const h=q&&steady(locate(ndc,pI,cam.matrixWorld,hit));say(ok?'وجدته! ثبّت يدك لحظة':'وجدته! حرّك هاتفك ببطء يميناً ويساراً');if(h&&(ok||el>4000)){const w=Math.max(h.s*5,.3*cam.position.distanceTo(h.m));emerge(place(h,w),h.y,h.s,w)}}
+        else if(el>9000){const d=V(0,0,-1).applyQuaternion(cam.quaternion);if(d.y<-.15){const m=cam.position.clone().addScaledVector(d,-cam.position.y/d.y),L=cam.position.distanceTo(m);emerge(m,Math.atan2(cam.position.x-m.x,cam.position.z-m.z),L*.07,L*.36)}}}
       animate(cam)},
     onCameraStatusChange(e){if(e.status==='failed')stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.')},onException(e){console.error(e);if(!live())stop('لم تفتح الكاميرا','جرّب مرة أخرى.')}}]);
   XR8.run({canvas:c,allowedDevices:XR8.XrConfig.device().ANY});
@@ -123,7 +144,7 @@ function demoAR(){const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveD
   const im=new Image;im.onload=()=>{const t=new T.Texture(im);t.encoding=T.sRGBEncoding;t.needsUpdate=true;const b=new T.Mesh(new T.PlaneGeometry(.15,.21),new T.MeshBasicMaterial({map:t}));b.rotation.set(-Math.PI/2,0,.35);b.position.set(.03,-.001,.02);scene.add(b)};im.src=window.AR_PAGE||'page.jpg';
   seek();const s0=performance.now(),D=window.AR_T;const q=document.createElement('canvas');again=()=>{};
   const loop=()=>{const t=(performance.now()-s0)/1000,a=.25+(state=='seek'?0:Math.sin((performance.now()-t0)/2600)*.75),d=state=='seek'?.42:.42+.34*cl((performance.now()-t0)/3000);cam.position.set(Math.sin(a)*d*.75,d*.8,Math.cos(a)*d*.75);cam.lookAt(0,state=='seek'?0:.03,0);cam.updateMatrixWorld();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();animate(cam);r.render(scene,cam);
-    if(state=='seek'&&t>1&&performance.now()-lastScan>200){lastScan=performance.now();const R=crop(c.height/c.width);q.width=640;q.height=Math.round(640*R[3]*c.height/(R[2]*c.width));const x=q.getContext('2d',{willReadFrequently:true});x.drawImage(c,R[0]*c.width,R[1]*c.height,R[2]*c.width,R[3]*c.height,0,0,q.width,q.height);const n=find(x.getImageData(0,0,q.width,q.height).data,q.width,q.height,R),h=n&&steady(onTable(n,cam.projectionMatrixInverse,cam.matrixWorld,0));window.AR_HIT=n&&onTable(n,cam.projectionMatrixInverse,cam.matrixWorld,0);if(h)emerge(h.m,h.y,h.s,Math.max(.22,h.s*5))}
+    if(state=='seek'&&t>1&&performance.now()-lastScan>200){lastScan=performance.now();const R=crop(c.height/c.width);q.width=640;q.height=Math.round(640*R[3]*c.height/(R[2]*c.width));const x=q.getContext('2d',{willReadFrequently:true});x.drawImage(c,R[0]*c.width,R[1]*c.height,R[2]*c.width,R[3]*c.height,0,0,q.width,q.height);const n=find(x.getImageData(0,0,q.width,q.height).data,q.width,q.height,R),h=n&&steady(locate(n,cam.projectionMatrixInverse,cam.matrixWorld,{point:V(0,0,0),up:true}));window.AR_HIT=null;if(h){const w=Math.max(.22,h.s*5);emerge(place(h,w),h.y,h.s,w)}}
     requestAnimationFrame(loop)};loop()}
 /* ---------- start ---------- */
 const P=new Map;let gap=0;const ui=$('ui');ui.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,#ls'))return;P.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
