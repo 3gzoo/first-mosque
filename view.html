@@ -32,4 +32,4 @@ if(android){ // Google Scene Viewer: real surface tracking, pinch to scale, walk
 <script type="module">
 // the turning preview is an extra: if it fails, the picture stays and the AR button still works
 import('https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js').then(()=>{const m=document.createElement('model-viewer');for(const[k,v]of Object.entries({src:'mosque.glb',poster:'poster.jpg','camera-controls':'','auto-rotate':'','touch-action':'pan-y','camera-orbit':'28deg 66deg 0.95m','min-camera-orbit':'auto auto 0.15m','shadow-intensity':'0.8','interaction-prompt':'none',alt:'مجسّم مسجد من الطين وجذوع النخل'}))m.setAttribute(k,v);document.querySelector('#v').append(m)}).catch(()=>{});
-</script></body></html>
+</script><script src="lesson.js"></script><script>Lesson.start(document.body);document.body.style.paddingBottom="110px"</script></body></html>

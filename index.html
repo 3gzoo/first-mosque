@@ -1,62 +1,137 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>المسجد النبوي أوّل ما بُني</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="امسح الرمز، فيظهر المسجد الأول على طاولتك"><meta property="og:image" content="https://3gzoo.github.io/first-mosque/poster.jpg">
+<meta name="description" content="وجّه هاتفك إلى الرمز، فيخرج المسجد الأول من كتابك"><meta property="og:image" content="https://3gzoo.github.io/first-mosque/poster.jpg">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#141F33;color:#ECECDE;font:18px/1.6 "Segoe UI",Tahoma,sans-serif;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#s{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#141F33;z-index:3;border:0;color:inherit;font:inherit;width:100%;padding:24px}
-#s b{font-size:24px;color:#D9C39A}#s i{width:44px;height:44px;border:4px solid #BF9C5B;border-top-color:transparent;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(1turn)}}
-#m{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;padding:8px 18px;border-radius:20px;background:rgba(20,31,51,.82);z-index:2;transition:opacity .5s}
-#again{position:fixed;bottom:calc(30px + env(safe-area-inset-bottom));right:16px;z-index:2;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #BF9C5B;background:rgba(20,31,51,.82);color:#ECECDE;font:inherit;font-size:16px}
-small{position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));left:8px;z-index:2;font-size:10px;direction:ltr;text-shadow:0 0 3px #000}small a{color:#fff}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#141F33;color:#ECECDE;font:18px/1.6 "Segoe UI",Tahoma,sans-serif;text-align:center;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}[hidden]{display:none!important}
+#ui{position:fixed;inset:0;z-index:2}
+#s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:radial-gradient(circle at 50% 36%,#2b3f63,#141F33 70%)}
+#s img{width:min(74vw,340px);border-radius:18px}#s h1{margin:0;font-size:27px;line-height:1.4;color:#D9C39A;text-wrap:balance}#s p{margin:0;max-width:19em;text-wrap:balance}
+#go{min-height:64px;padding:0 38px;border:0;border-radius:32px;background:#BF9C5B;color:#141F33;font:inherit;font-size:24px;font-weight:700;animation:p 1.6s ease-in-out infinite}#go:disabled{opacity:.6;animation:none}@keyframes p{50%{box-shadow:0 0 0 14px rgba(191,156,91,.22)}}
+#f{position:absolute;left:50%;top:45%;width:min(58vw,260px);aspect-ratio:1;transform:translate(-50%,-50%);background:linear-gradient(#E9CD8C,#E9CD8C) 0 0/34px 5px,linear-gradient(#E9CD8C,#E9CD8C) 0 0/5px 34px,linear-gradient(#E9CD8C,#E9CD8C) 100% 0/34px 5px,linear-gradient(#E9CD8C,#E9CD8C) 100% 0/5px 34px,linear-gradient(#E9CD8C,#E9CD8C) 0 100%/34px 5px,linear-gradient(#E9CD8C,#E9CD8C) 0 100%/5px 34px,linear-gradient(#E9CD8C,#E9CD8C) 100% 100%/34px 5px,linear-gradient(#E9CD8C,#E9CD8C) 100% 100%/5px 34px;background-repeat:no-repeat;animation:b 1.4s ease-in-out infinite}@keyframes b{50%{transform:translate(-50%,-50%) scale(1.06)}}
+#m{position:absolute;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:86vw;padding:9px 20px;border-radius:22px;background:rgba(20,31,51,.86);text-wrap:balance}
+#again{position:absolute;top:calc(74px + env(safe-area-inset-top));right:14px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #BF9C5B;background:rgba(20,31,51,.82);color:#ECECDE;font:inherit;font-size:15px}
+small{position:absolute;bottom:calc(2px + env(safe-area-inset-bottom));left:8px;font-size:9px;direction:ltr;text-shadow:0 0 3px #000}small a{color:#fff}
+@media(prefers-reduced-motion:reduce){#go,#f{animation:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script async crossorigin="anonymous" data-preload-chunks="slam" src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="lesson.js"></script>
 </head><body>
 <canvas id="c"></canvas>
-<button id="s"><i></i><b id="sb">المسجد في طريقه إليك</b><span id="st">اسمح بالكاميرا، ووجّه الهاتف إلى الطاولة</span></button>
-<div id="m" hidden role="status"></div><button id="again" hidden>ضعه هنا</button>
-<small><a href="https://github.com/8thwall/engine/blob/main/LICENSE">AR engine: 8th Wall © 2026 Niantic Spatial, Inc. Licensed under the XR Engine License, no warranties</a></small>
+<div id="ui">
+ <div id="s"><img src="poster.jpg" alt=""><h1>المسجد الأول يخرج من كتابك</h1><p id="st">ضع كتابك على الطاولة، والرمز إلى أعلى.</p><button id="go">أظهِر المسجد</button></div>
+ <div id="f" hidden></div><div id="m" hidden role="status"></div><button id="again" hidden>أعد من الرمز</button>
+ <small id="cr" hidden><a href="https://github.com/8thwall/engine/blob/main/LICENSE">AR engine: 8th Wall © 2026 Niantic Spatial, Inc. Licensed under the XR Engine License, no warranties</a></small>
+</div>
 <script>{
-const $=i=>document.getElementById(i),c=$('c'),mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-const other=()=>location.replace('view.html'); // no AR here: the picture page with the phone's own viewer
-const say=(x,ms)=>{$('m').textContent=x;$('m').hidden=!x;$('m').style.opacity=1;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('m').style.opacity=0,ms)};
-const H=1,R0=.2256;                         // the engine starts the camera H above the surface it finds; R0 = half the model's width in its own metres
-let model=null,holder=null,scene,camera,locked=false,frames=0,begun=false,spin=0,big=1,base=1;
-new THREE.GLTFLoader().load('mosque.glb',g=>{model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});if(holder)holder.add(model)},undefined,()=>{});
-const aim=()=>{                              // where the middle of the screen meets the table
-  const d=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion),p=camera.position;if(d.y>-.12||p.y<=.02)return null;
-  const k=Math.min(p.y/-d.y,6*H);return new THREE.Vector3(p.x+d.x*k,0,p.z+d.z*k)};
-const put=()=>{const t=aim();if(!t)return false;const e=camera.position,dist=Math.max(.3,e.distanceTo(t));holder.position.copy(t);spin=Math.atan2(e.x-t.x,e.z-t.z);base=.36*dist/R0;holder.visible=true;return true};
-const fit=()=>{const r=Math.min(devicePixelRatio||1,2);c.width=innerWidth*r;c.height=innerHeight*r};
-const mod={name:'mosque',
-  onStart(){const x=XR8.Threejs.xrScene();scene=x.scene;camera=x.camera;x.renderer.shadowMap.enabled=true;x.renderer.shadowMap.type=THREE.PCFSoftShadowMap;x.renderer.outputEncoding=THREE.sRGBEncoding;
-    scene.add(new THREE.HemisphereLight(0xffffff,0x8a7a60,.75));const s=new THREE.DirectionalLight(0xfff0d8,.95);s.position.set(1.5,3,1);s.castShadow=true;s.shadow.mapSize.set(1024,1024);
-    holder=new THREE.Group;holder.visible=false;holder.add(s,s.target);const g=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),new THREE.ShadowMaterial({opacity:.32}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;holder.add(g);if(model)holder.add(model);scene.add(holder);
-    s.position.set(.35,.8,.25);Object.assign(s.shadow.camera,{left:-.4,right:.4,top:.4,bottom:-.4,near:.05,far:2});
-    camera.position.set(0,H,0);XR8.XrController.updateCameraProjectionMatrix({origin:camera.position,facing:camera.quaternion})},
-  onUpdate(a){const q=a&&a.processCpuResult&&a.processCpuResult.reality;if(!q||!holder)return;
-    if(!locked){if(put()){frames++;if(model&&(frames>45||(frames>12&&q.trackingStatus==='NORMAL'))){locked=true;$('again').hidden=false;say('تحرّك حوله، وقرّب الهاتف، وكبّره بإصبعين',5000)}}else say('وجّه الهاتف إلى الطاولة')}
-    if(model&&holder.visible&&!$('s').hidden)$('s').hidden=true;
-    holder.rotation.y=spin;holder.scale.setScalar(base*big)},
-  onCameraStatusChange(e){if(e.status==='failed')denied();if(e.status==='hasVideo')setTimeout(()=>$('s').hidden=true,2500)},
-  onException(e){console.error(e);if(!locked)denied()}};
-const denied=()=>{$('s').hidden=false;$('sb').textContent='الكاميرا مغلقة';$('st').textContent='اسمح للمتصفح باستخدام الكاميرا، ثم المس الشاشة.';$('s').onclick=()=>location.reload();if(!$('v')){const a=document.createElement('a');a.id='v';a.href='view.html';a.textContent='أو شاهده بطريقة أخرى';a.style.cssText='position:fixed;bottom:60px;left:0;right:0;z-index:4;color:#D9C39A';document.body.append(a)}};
-const run=()=>{if(begun)return;begun=true;fit();
-  XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.Threejs.pipelineModule(),XR8.XrController.pipelineModule(),mod]);
-  XR8.run({canvas:c,allowedDevices:XR8.XrConfig.device().ANY})};
-const ready=()=>{const D=window.DeviceMotionEvent;
-  if(D&&typeof D.requestPermission==='function'){ // iPhone: Apple gives motion only after one touch
-    $('st').textContent='المس الشاشة ليظهر المسجد أمامك';$('s').onclick=async()=>{$('s').onclick=null;$('st').textContent='اسمح بالكاميرا، ووجّه الهاتف إلى الطاولة';try{await D.requestPermission()}catch(e){}run()}
-  }else run()};
-if(!mobile&&!location.hash.includes('test'))other();else{window.XR8?ready():addEventListener('xrloaded',ready);setTimeout(()=>{if(!window.XR8)other()},25000)}
-addEventListener('resize',()=>{if(begun)fit()});
-$('again').onclick=()=>{big=1;locked=false;frames=0};
-const P=new Map;let gap=0;                   // two fingers: size; one finger: turn
-c.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
-c.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if(P.size===1)spin+=(e.clientX-p[0])*.01;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)big=Math.min(12,Math.max(.25,big*g/gap));gap=g}});
-for(const n of['pointerup','pointercancel','pointerleave'])c.addEventListener(n,e=>{P.delete(e.pointerId);gap=0});
-window.__ar=()=>({begun,locked,frames,model:!!model,pos:holder&&holder.position.toArray(),scale:base*big});
+const $=i=>document.getElementById(i),c=$('c'),T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),demo=location.hash.includes('demo')||window.AR_DEMO;
+const ua=navigator.userAgent,mobile=/Android|iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+const say=(x,ms)=>{$('m').textContent=x||'';$('m').hidden=!x;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('m').hidden=true,ms)};
+const load=u=>new Promise((r,j)=>{const e=document.createElement('script');e.src=u;e.crossOrigin='anonymous';if(u.includes('8thwall'))e.dataset.preloadChunks='slam';e.onload=r;e.onerror=j;document.head.append(e)});
+/* ---------- the mosque, and how it comes out of the printed code ---------- */
+const MW=.459,holder=new T.Group,body=new T.Group,glow=new T.Group;holder.add(body,glow);holder.visible=false;
+const sun=new T.DirectionalLight(0xfff0d8,.62),sky=new T.HemisphereLight(0xffffff,0x9a8a70,.5);sun.position.set(.35,.8,.25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);holder.add(sun,sun.target,sky);
+const floor=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.ShadowMaterial({opacity:.34}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;body.add(floor);
+const STAGE={ground:[.7,1.0],wall:[1.5,1.9],trunk:[3.0,1.0],roof:[3.7,1.1],palm:[4.4,1.0]},stageOf=n=>/^(b\d|mort|clay|mat|mat2)$/.test(n)?'wall':/^tr/.test(n)?'trunk':/^(lf|rib)/.test(n)?'roof':/^(g\d|date)$/.test(n)?'palm':'ground';
+const cut={};for(const k in STAGE)cut[k]=new T.Plane(V(0,-1,0),0);let model=null;
+new T.GLTFLoader().load(window.AR_GLB||'mosque.glb',g=>{model=g.scene;model.traverse(o=>{if(!o.isMesh)return;const k=stageOf(o.material.name);o.userData.k=k;if(k!='ground'){o.material.clippingPlanes=[cut[k]];o.material.clipShadows=true}o.castShadow=o.receiveShadow=true;o.frustumCulled=false});body.add(model)},undefined,e=>console.error(e));
+const gold=(o=1)=>new T.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+const ring=new T.Mesh(new T.RingGeometry(.62,.72,4,1,Math.PI/4),gold());ring.rotation.x=-Math.PI/2;ring.position.y=.002;
+const beam=new T.Mesh(new T.CylinderGeometry(.95,.55,2.6,4,1,true),gold(.3));beam.rotation.y=Math.PI/4;beam.position.y=1.3;glow.add(ring,beam);
+const N=140,pp=new Float32Array(N*3),pv=[...Array(N)].map(()=>({a:Math.random()*6.283,r:.15+Math.random()*.95,v:.35+Math.random()*.8,t:Math.random()*2.2}));
+const pg=new T.BufferGeometry;pg.setAttribute('position',new T.BufferAttribute(pp,3));const cv=document.createElement('canvas');cv.width=cv.height=32;{const q=cv.getContext('2d'),g=q.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(.3,'#ffe2a0');g.addColorStop(1,'rgba(255,200,90,0)');q.fillStyle=g;q.fillRect(0,0,32,32)}
+const dust=new T.Points(pg,new T.PointsMaterial({map:new T.CanvasTexture(cv),size:.05,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));dust.frustumCulled=false;glow.add(dust);
+const pin=new T.Mesh(new T.SphereGeometry(.009,20,14),new T.MeshBasicMaterial({color:0xffcf5c})),halo=new T.Mesh(new T.RingGeometry(.013,.017,32),gold(.95));pin.visible=halo.visible=false;pin.renderOrder=halo.renderOrder=9;pin.material.depthTest=halo.material.depthTest=false;body.add(pin,halo);
+const ease=t=>1-Math.pow(1-t,3),back=t=>1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2),cl=t=>Math.min(1,Math.max(0,t));
+let state='start',t0=0,base=1,big=1,turn=0,yaw=0,side=.04;const at=V();
+function emerge(pos,y,s,width){at.copy(pos);yaw=y;side=s;base=width/MW;big=1;turn=0;state='rise';t0=performance.now();holder.visible=true;$('f').hidden=true;say('');try{navigator.vibrate&&navigator.vibrate([25,60,40])}catch(e){}Lesson.hide()}
+const live=()=>state=='rise'||state=='live';
+function animate(camera){if(!live())return;const t=(performance.now()-t0)/1000,k=base*big;
+  holder.position.copy(at);holder.rotation.y=yaw+turn;holder.scale.setScalar(k);
+  const g=back(cl((t-STAGE.ground[0])/STAGE.ground[1])); // from the size of the code to full size
+  const s0=Math.min(1,side/(k*MW));body.scale.setScalar(t<STAGE.ground[0]?1e-4:s0+(1-s0)*g);body.position.y=t<STAGE.ground[0]?0:-.012*(1-cl(g));
+  const up=(n,from,to)=>{const q=STAGE[n],e=ease(cl((t-q[0])/q[1]));cut[n].normal.set(0,-1,0);cut[n].constant=at.y+k*(from+(to-from)*e)+1e-4};
+  up('wall',.004,.064);up('trunk',.004,.17);up('palm',.05,.2);
+  {const q=STAGE.roof,e=ease(cl((t-q[0])/q[1])),d=V(Math.sin(holder.rotation.y),0,Math.cos(holder.rotation.y));if(e>=1){cut.roof.normal.set(0,-1,0);cut.roof.constant=at.y+k}else{cut.roof.normal.copy(d).negate();cut.roof.constant=d.dot(at)+k*(-.24+.48*e)}}
+  const S=side/k;glow.scale.setScalar(S);const inn=cl(t/.5),out=1-cl((t-4.6)/1.2);glow.visible=out>0;ring.scale.setScalar(.6+.4*back(inn)+(t>.7?(t-.7)*2.2:0));ring.material.opacity=inn*(1-cl((t-.7)/1.6));beam.material.opacity=.42*inn*(1-cl((t-1.2)/2.4));beam.scale.set(1+cl((t-.6)/1.5)*1.6,.3+ease(cl(t/1.2))*1.1,1+cl((t-.6)/1.5)*1.6);
+  dust.material.size=side*.17;dust.material.opacity=out;const R=1+cl((t-.6)/2)*(MW/S/2.4);for(let i=0;i<N;i++){const p=pv[i],a=(t*p.v+p.t)%2.2;pp[i*3]=Math.cos(p.a+t*.5)*p.r*R;pp[i*3+1]=a*1.7;pp[i*3+2]=Math.sin(p.a+t*.5)*p.r*R}pg.attributes.position.needsUpdate=true;
+  if(state=='rise'&&t>5.4){state='live';say('تحرّك حوله، وقرّب الهاتف من بابه',4500);$('again').hidden=false;Lesson.start($('ui'),i=>{pin.visible=halo.visible=i>=0;if(i>=0)pin.position.set(...Lesson.S[i].p)})}
+  if(pin.visible){halo.position.copy(pin.position);const q=1+.5*(.5+.5*Math.sin(t*4));halo.scale.setScalar(q);const w=new T.Quaternion;holder.getWorldQuaternion(w);halo.quaternion.copy(w.invert().multiply(new T.Quaternion().setFromRotationMatrix(camera.matrixWorld)))}}
+/* ---------- finding the code: picture corners -> rays -> the table ---------- */
+let seen=[],lastScan=0,first=0;const cvs=document.createElement('canvas'),gray=(p,rb,x0,y0,w,h)=>{const o=new Uint8ClampedArray(w*h*4);for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=4)o[k]=o[k+1]=o[k+2]=p[(y+y0)*rb+x+x0],o[k+3]=255;return o};
+const crop=a=>{const k=.86,v=Math.min(1,k/a);return[.5-k/2,Math.max(0,.45-v/2),k,v]}; // the middle of the picture only, at full sharpness (a = height/width)
+function find(rgba,w,h,R){const q=jsQR(rgba,w,h,{inversionAttempts:'dontInvert'});if(!q||!/first-mosque/.test(q.data))return null;const l=q.location;return[l.topLeftCorner,l.topRightCorner,l.bottomRightCorner,l.bottomLeftCorner].map(p=>[(R[0]+p.x/w*R[2])*2-1,1-(R[1]+p.y/h*R[3])*2])}
+function onTable(ndc,pInv,world,Y){const o=V().setFromMatrixPosition(world),P=[];for(const[x,y]of ndc){const d=V(x,y,.5).applyMatrix4(pInv).applyMatrix4(world).sub(o).normalize();if(d.y>-.08)return null;P.push(o.clone().addScaledVector(d,(Y-o.y)/d.y))}
+  const m=P.reduce((a,p)=>a.add(p),V()).multiplyScalar(.25),L=[0,1,2,3].map(i=>P[i].distanceTo(P[(i+1)%4])),s=L.reduce((a,b)=>a+b)/4;if(Math.max(...L)>1.6*Math.min(...L))return null;
+  const dn=P[3].clone().add(P[2]).sub(P[0]).sub(P[1]);return{m,s,y:Math.atan2(dn.x,dn.z)}}
+function steady(h){if(!h){return null}seen.push(h);if(seen.length>4)seen.shift();if(seen.length<3)return null;const a=seen.slice(-3),m=a.reduce((v,x)=>v.add(x.m),V()).multiplyScalar(1/3),s=(a[0].s+a[1].s+a[2].s)/3;if(a.some(x=>x.m.distanceTo(m)>s*.22||Math.abs(x.s-s)>s*.2))return null;return{m,s,y:a[2].y}}
+const seek=()=>{state='seek';seen=[];first=performance.now();holder.visible=false;Lesson.hide();$('again').hidden=true;$('s').hidden=true;$('f').hidden=false;say('ضع الرمز المطبوع داخل الإطار')};
+$('again').onclick=()=>{seek();again()};let again=()=>{};
+const setup=r=>{r.localClippingEnabled=true;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.outputEncoding=T.sRGBEncoding};
+/* ---------- Android: the phone's own AR (ARCore), with a real anchor ---------- */
+async function phoneAR(){
+  const session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','anchors','camera-access'],domOverlay:{root:$('ui')}});
+  const r=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true});setup(r);r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight,false);r.xr.enabled=true;r.xr.setReferenceSpaceType('local');
+  const gl=r.getContext(),scene=new T.Scene,cam=new T.PerspectiveCamera;scene.add(holder);await gl.makeXRCompatible();await r.xr.setSession(session);
+  const ref=r.xr.getReferenceSpace(),vs=await session.requestReferenceSpace('viewer'),hits=await session.requestHitTestSource({space:vs});let bind=null;try{bind=new XRWebGLBinding(session,gl)}catch(e){}
+  let anchor=null,wait=false;again=()=>{if(anchor){try{anchor.delete()}catch(e){}}anchor=null;wait=false};seek();session.addEventListener('end',()=>location.reload());
+  // a small copy of the camera picture, for reading the code
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;uniform vec4 R;varying vec2 v;void main(){v=vec2(R.x,1.-R.y-R.w)+(a*.5+.5)*R.zw;gl_Position=vec4(a,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}'));gl.linkProgram(pr);
+  const qb=gl.createBuffer(),fb=gl.createFramebuffer(),tx=gl.createTexture();let fw=0,fh=0,px,fl;
+  const grab=(view)=>{const k=view.camera;if(!k||!bind)return null;const src=bind.getCameraImage(k);if(!src)return null;const R=crop(k.height/k.width),w=640,h=Math.round(640*R[3]*k.height/(R[2]*k.width));grab.R=R;
+    if(w!=fw||h!=fh){fw=w;fh=h;px=new Uint8Array(w*h*4);fl=new Uint8ClampedArray(w*h*4)}
+    if(gl.bindVertexArray)gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);gl.viewport(0,0,w,h);for(const x of[gl.DEPTH_TEST,gl.BLEND,gl.CULL_FACE,gl.SCISSOR_TEST,gl.STENCIL_TEST])gl.disable(x);gl.colorMask(true,true,true,true);
+    gl.useProgram(pr);gl.bindTexture(gl.TEXTURE_2D,src);gl.uniform1i(gl.getUniformLocation(pr,'t'),0);gl.uniform4f(gl.getUniformLocation(pr,'R'),...R);gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STREAM_DRAW);const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    for(let y=0;y<h;y++)fl.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);
+    (r.resetState?r.resetState():r.state.reset());gl.bindFramebuffer(gl.FRAMEBUFFER,session.renderState.baseLayer.framebuffer);return fl};
+  const fix=async(frame,h,width)=>{wait=true;const e=new T.Quaternion().setFromAxisAngle(V(0,1,0),h.y);try{anchor=frame.createAnchor?await frame.createAnchor(new XRRigidTransform({x:h.m.x,y:h.m.y,z:h.m.z},{x:e.x,y:e.y,z:e.z,w:e.w}),ref):null}catch(x){anchor=null}emerge(h.m,h.y,h.s,width)};
+  r.setAnimationLoop((now,frame)=>{if(!frame)return;const pose=frame.getViewerPose(ref);
+    if(pose&&state=='seek'&&!wait){const hit=frame.getHitTestResults(hits)[0],p=hit&&hit.getPose(ref);
+      if(p){const up=V(0,1,0).applyQuaternion(new T.Quaternion().copy(p.transform.orientation)).y>.8,view=pose.views[0],world=new T.Matrix4().fromArray(view.transform.matrix),e=V().setFromMatrixPosition(world),H=V().copy(p.transform.position);
+        if(up&&now-lastScan>170){lastScan=now;const img=grab(view);const n=img&&find(img,fw,fh,grab.R),h=n&&steady(onTable(n,new T.Matrix4().fromArray(view.projectionMatrix).invert(),world,H.y));if(n)say('وجدته! ثبّت يدك لحظة');
+          if(h)fix(frame,h,Math.min(.42,Math.max(.22,h.s*5)));else if(performance.now()-first>(img?9000:2500))fix(frame,{m:H,s:.045,y:Math.atan2(e.x-H.x,e.z-H.z)},.32)}}
+      else if(performance.now()-first>3000)say('حرّك هاتفك ببطء فوق الطاولة')}
+    if(anchor&&live()){const a=frame.getPose(anchor.anchorSpace,ref);if(a){const q=V().copy(a.transform.position);at.distanceTo(q)>.25?at.copy(q):at.lerp(q,.2)}}
+    if(pose)animate(r.xr.getCamera(cam));r.render(scene,cam)});
+}
+/* ---------- iPhone and phones without ARCore: 8th Wall in the page ---------- */
+async function pageAR(){
+  const D=window.DeviceMotionEvent;let ask=null;if(D&&typeof D.requestPermission=='function')ask=D.requestPermission().catch(()=>{});
+  $('go').disabled=true;$('go').textContent='لحظة واحدة';await ask;const fit=()=>{const r=Math.min(devicePixelRatio||1,2);c.width=innerWidth*r;c.height=innerHeight*r};fit();addEventListener('resize',fit);$('cr').hidden=false;
+  if(!window.XR8){const ok=new Promise(r=>addEventListener('xrloaded',r,{once:true}));await load('https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js');if(!window.XR8)await ok}
+  let cam,img=null,normal=0,cw=1,ch=1;
+  XR8.XrController.configure({scale:'responsive'});
+  XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.CameraPixelArray.pipelineModule({luminance:true,maxDimension:1280}),XR8.Threejs.pipelineModule(),XR8.XrController.pipelineModule(),{name:'mosque',
+    onStart(){const x=XR8.Threejs.xrScene();cam=x.camera;setup(x.renderer);x.scene.add(holder);cam.position.set(0,1,0);XR8.XrController.updateCameraProjectionMatrix({origin:cam.position,facing:cam.quaternion});seek();say('حرّك هاتفك ببطء حول الرمز')},
+    onProcessCpu({processGpuResult:g}){if(state=='seek'&&g&&g.camerapixelarray&&g.camerapixelarray.pixels&&performance.now()-lastScan>170){lastScan=performance.now();const a=g.camerapixelarray;cw=a.cols;ch=a.rows;const R=crop(ch/cw),x0=Math.floor(R[0]*cw),y0=Math.floor(R[1]*ch),w=Math.min(cw-x0,Math.floor(R[2]*cw)),h=Math.min(ch-y0,Math.floor(R[3]*ch));img=find(gray(a.pixels,a.rowBytes,x0,y0,w,h),w,h,[x0/cw,y0/ch,w/cw,h/ch])||false}},
+    onUpdate({processCpuResult:q}){const R=q&&q.reality;if(!R)return;normal=R.trackingStatus==='NORMAL'?normal+1:0;
+      if(state=='seek'&&img!==null){const n=img;img=null;const el=performance.now()-first,ok=normal>20||el>8000;cam.updateMatrixWorld();
+        if(n){const s=Math.max(c.width/cw,c.height/ch),kx=cw*s/c.width,ky=ch*s/c.height,h=steady(onTable(n.map(([x,y])=>[x*kx,y*ky]),cam.projectionMatrix.clone().invert(),cam.matrixWorld,0));say(ok?'وجدته! ثبّت يدك لحظة':'وجدته! حرّك هاتفك ببطء يميناً ويساراً');if(h&&ok)emerge(h.m,h.y,h.s,Math.max(h.s*5,.3*cam.position.distanceTo(h.m)))}
+        else if(el>12000){const d=V(0,0,-1).applyQuaternion(cam.quaternion);if(d.y<-.15){const m=cam.position.clone().addScaledVector(d,-cam.position.y/d.y),L=cam.position.distanceTo(m);emerge(m,Math.atan2(cam.position.x-m.x,cam.position.z-m.z),L*.07,L*.36)}}}
+      animate(cam)},
+    onCameraStatusChange(e){if(e.status==='failed')stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.')},onException(e){console.error(e);if(!live())stop('لم تفتح الكاميرا','جرّب مرة أخرى.')}}]);
+  XR8.run({canvas:c,allowedDevices:XR8.XrConfig.device().ANY});
+}
+function stop(a,b){$('s').hidden=false;$('f').hidden=true;say('');$('s').querySelector('h1').textContent=a;$('st').textContent=b;$('go').disabled=false;$('go').textContent='حاول مرة أخرى';$('go').onclick=()=>location.reload();if(!$('alt')){const l=document.createElement('a');l.id='alt';l.href='view.html';l.textContent='شاهده دون كاميرا';l.style.color='#D9C39A';$('s').append(l)}}
+/* ---------- a drawn table and book, to see the whole thing without a phone ---------- */
+function demoAR(){const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});setup(r);r.setPixelRatio(2);r.setSize(innerWidth,innerHeight,false);const scene=new T.Scene,cam=new T.PerspectiveCamera(48,innerWidth/innerHeight,.01,20);scene.background=new T.Color(0xd9cbb4);
+  const tb=new T.Mesh(new T.PlaneGeometry(4,4),new T.MeshBasicMaterial({color:0xb98f63}));tb.rotation.x=-Math.PI/2;tb.position.y=-.004;scene.add(tb,holder);
+  const im=new Image;im.onload=()=>{const t=new T.Texture(im);t.encoding=T.sRGBEncoding;t.needsUpdate=true;const b=new T.Mesh(new T.PlaneGeometry(.15,.21),new T.MeshBasicMaterial({map:t}));b.rotation.set(-Math.PI/2,0,.35);b.position.set(.03,-.001,.02);scene.add(b)};im.src=window.AR_PAGE||'page.jpg';
+  seek();const s0=performance.now(),D=window.AR_T;const q=document.createElement('canvas');again=()=>{};
+  const loop=()=>{const t=(performance.now()-s0)/1000,a=.25+(state=='seek'?0:Math.sin((performance.now()-t0)/2600)*.75),d=state=='seek'?.42:.42+.34*cl((performance.now()-t0)/3000);cam.position.set(Math.sin(a)*d*.75,d*.8,Math.cos(a)*d*.75);cam.lookAt(0,state=='seek'?0:.03,0);cam.updateMatrixWorld();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();animate(cam);r.render(scene,cam);
+    if(state=='seek'&&t>1&&performance.now()-lastScan>200){lastScan=performance.now();const R=crop(c.height/c.width);q.width=640;q.height=Math.round(640*R[3]*c.height/(R[2]*c.width));const x=q.getContext('2d',{willReadFrequently:true});x.drawImage(c,R[0]*c.width,R[1]*c.height,R[2]*c.width,R[3]*c.height,0,0,q.width,q.height);const n=find(x.getImageData(0,0,q.width,q.height).data,q.width,q.height,R),h=n&&steady(onTable(n,cam.projectionMatrixInverse,cam.matrixWorld,0));window.AR_HIT=n&&onTable(n,cam.projectionMatrixInverse,cam.matrixWorld,0);if(h)emerge(h.m,h.y,h.s,Math.max(.22,h.s*5))}
+    requestAnimationFrame(loop)};loop()}
+/* ---------- start ---------- */
+const P=new Map;let gap=0;const ui=$('ui');ui.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,#ls'))return;P.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
+ui.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p||state!='live')return;if(P.size==1)turn+=(e.clientX-p[0])*.009;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size==2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)big=Math.min(10,Math.max(.4,big*g/gap));gap=g}});
+for(const n of['pointerup','pointercancel'])ui.addEventListener(n,e=>{P.delete(e.pointerId);gap=0});
+let native=false;const chk=!location.hash.includes('page')&&navigator.xr&&navigator.xr.isSessionSupported?navigator.xr.isSessionSupported('immersive-ar').then(v=>native=v,()=>{}):Promise.resolve();
+if(demo)demoAR();else if(!mobile)location.replace('view.html');else{$('go').onclick=()=>{ // asked inside the touch itself: the phone gives AR only to a touch
+  if(native)phoneAR().catch(e=>{console.error(e);if(e.name=='NotAllowedError')stop('الكاميرا مغلقة','اسمح للمتصفح باستخدام الكاميرا، ثم حاول مرة أخرى.');else{location.hash='page';location.reload()}});
+  else pageAR().catch(()=>location.href='view.html')};chk.then(()=>{if(!native)load('https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js').catch(()=>{})})}
+window.__ar=()=>({state,native,at:at.toArray(),yaw,side,base,model:!!model});
 }</script></body></html>
